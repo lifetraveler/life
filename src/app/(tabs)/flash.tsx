@@ -381,15 +381,20 @@ export default function FlashScreen() {
 
       {/* 切片 32（AGENTS.md §7.44）：AI 调试弹层——三节「AI 输入（请求体）」
           随 show_ai_request、「AI 输出（原始响应）」「卡片数据（草稿 JSON）」
-          随 show_ai_response；ScrollView 只读展示，点遮罩/关闭按钮收起。 */}
+          随 show_ai_response；ScrollView 只读展示，点遮罩/关闭按钮收起。
+          修复（真机滚动）：整块 Pressable 包裹面板时，原生 clickable 容器在
+          部分 ROM 上拦截拖动手势导致内容无法滚动——改为绝对定位背板捕获点击
+          收起，面板降级为纯 View（不参与 responder 竞争），ScrollView 手势
+          直达；点弹层外部区域仍可关闭。 */}
       <Modal
         visible={debugView !== null}
         transparent
         animationType="slide"
         onRequestClose={() => setDebugView(null)}
       >
-        <Pressable style={styles.debugOverlay} onPress={() => setDebugView(null)}>
-          <Pressable style={styles.debugSheet} onPress={() => undefined}>
+        <View style={styles.debugOverlay}>
+          <Pressable style={styles.debugBackdrop} onPress={() => setDebugView(null)} />
+          <View style={styles.debugSheet}>
             <View style={styles.debugHeader}>
               <Text style={styles.debugTitle}>🔍 AI 调试详情</Text>
               <Pressable onPress={() => setDebugView(null)}>
@@ -426,8 +431,8 @@ export default function FlashScreen() {
                 ) : null}
               </ScrollView>
             )}
-          </Pressable>
-        </Pressable>
+          </View>
+        </View>
       </Modal>
     </KeyboardAvoidingView>
   );
@@ -584,6 +589,9 @@ function makeStyles(c: ThemeColors) {
       flex: 1,
       backgroundColor: 'rgba(0, 0, 0, 0.5)',
       justifyContent: 'flex-end',
+    },
+    debugBackdrop: {
+      ...StyleSheet.absoluteFillObject,
     },
     debugSheet: {
       backgroundColor: c.card,
